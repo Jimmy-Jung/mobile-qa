@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="214" viewBox="0 0 540 214" role="img" aria-labelledby="title">
+  <!-- JunyoungJung · 2026-12-16 · Detail of mqa-03-case.svg -->
+  <title id="title">The next eight seconds on iPad Pro</title>
+  <rect width="540" height="214" rx="16" fill="#101e36"/>
+  <g font-family="system-ui, sans-serif" font-size="21" fill="#f4f8ff">
+    <text x="112" y="36">Resume</text>
+    <text x="514" y="36" text-anchor="end">Close Control Center</text>
+    <path d="M112 54H514 M112 48V195 M514 48V195" stroke="#94acc9" stroke-width="2"/>
+    <text x="20" y="104" font-weight="600">Before</text>
+    <text x="20" y="172" font-weight="600">After</text>
+    <rect x="113" y="68" width="400" height="56" fill="#05070c"/>
+    <rect x="113" y="136" width="400" height="56" fill="#a6e8ea"/>
+    <g text-anchor="middle" font-size="23" font-weight="600">
+      <text x="313" y="104">Black screen, audio only</text>
+      <text x="313" y="172" fill="#101e36">Video and audio continue</text>
+    </g>
+    <rect x="20" y="18" width="72" height="33" rx="6" fill="#243c5c"/>
+    <text x="56" y="41" text-anchor="middle">≈ 8 s</text>
+  </g>
+</svg>

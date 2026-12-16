@@ -25,6 +25,8 @@ flowchart LR
 
 ## 확장할 수 있는 열 가지 흐름
 
+[실행 기록과 판정 표](../skills/mobile-device-qa/references/evidence.md)에 WF ID를 기록하고 `matrix --workflows`로 기기별 미검증 항목을 확인합니다.
+
 아래 ID는 조사 후보를 가리킵니다. 기존 프로젝트 흐름 카탈로그의 `verified` ID가 아닙니다. 각 조합은 대상 앱·기기에서 실행하기 전까지 실증 미완료입니다.
 
 | ID | 확인하고 싶은 것 | 연결하는 도구와 흐름 | 별도로 확인할 결과 |

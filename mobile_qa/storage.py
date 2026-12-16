@@ -224,7 +224,10 @@ def workspace_directory(project_path, *, category=None, config_path=None, create
             raise StorageError("Category must be a single safe folder name.")
         name = re.sub(r"[\x00-\x1f\x7f]", "-", project.name)[:96] or "project"
         key = name + "-" + hashlib.sha256(str(project).encode()).hexdigest()[:12]
-        folder = Path(settings["storage_dir"]) / "AgentBuilds" / key
+        root = Path(settings["storage_dir"])
+        # An explicitly selected AgentBuilds is already the workspace parent.
+        # Earlier nested caches are left untouched and never moved implicitly.
+        folder = (root if root.name == "AgentBuilds" else root / "AgentBuilds") / key
         if category is not None:
             folder /= category
         output = _output_path(folder, Path(settings["storage_dir"]))

@@ -8,6 +8,8 @@ Other tools can prepare conditions that `agent-device` does not create, then han
 
 **These are candidates discoverable from the skill, not verified executable flows.** Official documentation and installed CLI help were checked on 2026-10-23. Keep the documentation investigation separate from subsequent device trials: preparing fixtures in system apps does not establish product-app import or server processing. QR and acoustic tests are proposed experiments based on the tool contracts below.
 
+Use the [run ledger](../skills/mobile-device-qa/references/evidence.md) with `matrix --workflows` to track WF-01 through WF-10 per target. A missing observation remains unverified.
+
 ## Connecting the tools
 
 Prefer existing CLIs and APIs for preparation; use the host's actual Computer Use tools for GUI steps such as Finder and sharing menus. The name Claude or Codex does not establish native-app control: check exposed tools and permissions. Let `agent-device` run the app's user path after observing that preparation completed.

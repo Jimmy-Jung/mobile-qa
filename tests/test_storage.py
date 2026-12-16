@@ -52,6 +52,16 @@ class StorageTests(unittest.TestCase):
     def configure(self):
         return storage.configure_storage(self.selected, self.config)
 
+    def test_selected_build_root_reuses_direct_workspace_and_preserves_old_cache(self):
+        self.selected = self.mount / "AgentBuilds"
+        legacy = self.selected / "AgentBuilds" / "old"
+        legacy.mkdir(parents=True)
+        self.configure()
+        workspace = storage.workspace_directory(self.project, config_path=self.config, create=True)
+        self.assertEqual(workspace.parent, self.selected)
+        self.assertTrue(legacy.is_dir())
+        self.assertEqual(storage.workspace_directory(self.project, config_path=self.config), workspace)
+
     def test_configure_roundtrip_private_permissions(self):
         settings = self.configure()
         self.assertEqual(settings["storage_dir"], str(self.selected))

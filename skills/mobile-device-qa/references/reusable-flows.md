@@ -2,7 +2,7 @@
 
 - Author: JunyoungJung
 - Created: 2026-10-21
-- Updated: 2026-10-27
+- Updated: 2026-12-16
 
 QA 시작과 반복 구간 작성 전에 읽는다. 메인은 검색·선택·등록을, 실행 담당자는 선택한 파일의 실행·관찰과 저장 후보 반환을 맡는다. 단독 실행이면 메인이 두 역할을 수행한다. 승인·기기 점유·복구·비밀 입력·증거 기준은 [스킬 본문](../SKILL.md)을 따른다.
 
@@ -30,7 +30,7 @@ QA 시작과 반복 구간 작성 전에 읽는다. 메인은 검색·선택·�
 | `agent-device`의 YAML `runFlow` | 선택한 `agent-device`가 지원하는 Maestro 호환 부분집합으로 하위 흐름을 조합한다. Maestro CLI 실행과 구분하며 이 경로에서 별도 Maestro 설치를 요구하지 않는다. |
 | `batch` JSON | 짧은 임시 연속 동작. `command`·`input`을 사용하며 `batch/replay`를 중첩하지 않는다. |
 
-설치 버전이 불명확하거나 문법이 맞지 않을 때만 관련 `help`를 확인한다. `agent-device` 0.21.30은 파일·inline `runFlow`, 조건부 `runFlow.when`과 `repeat.while`, `runScript`·`evalScript`를 지원한다. `env`에는 비밀이 아닌 값만 전달하며 일반 함수의 typed 인자·반환값 계약으로 간주하지 않는다. 스크립트와 JavaScript 조건은 호스트의 `node:vm`에서 실행되며 보안 격리가 아니다. 승인된 범위의 검토한 로컬 흐름만 실행하고, 기존 흐름의 도구 버전별 검증 범위를 유지한다. 새 변환기·실행기·검색 서버를 만들지 않는다.
+0.22에서는 [재생 플러그인 준비](agent-device.md#cli-호환성)를 먼저 확인한다. .ad와 test에는 `@agent-device/replay`, Maestro 호환 YAML에는 `@agent-device/maestro`가 필요하다. 설치 버전이 불명확하거나 문법이 맞지 않을 때만 관련 `help`를 확인한다. `agent-device` 0.21.30은 파일·inline `runFlow`, 조건부 `runFlow.when`과 `repeat.while`, `runScript`·`evalScript`를 지원한다. `env`에는 비밀이 아닌 값만 전달하며 일반 함수의 typed 인자·반환값 계약으로 간주하지 않는다. 스크립트와 JavaScript 조건은 호스트의 `node:vm`에서 실행되며 보안 격리가 아니다. 승인된 범위의 검토한 로컬 흐름만 실행하고, 기존 흐름의 도구 버전별 검증 범위를 유지한다. 새 변환기·실행기·검색 서버를 만들지 않는다.
 
 Simulator·Emulator와 Flutter 경계의 도구 선택은 [도구 선택 상세](tool-selection.md)를 따른다. iOS는 [Simulator QA](simulator.md)의 기존 XCUITest·설치된 화면 제어를 재사용하고, Android Emulator는 Android CLI·ADB와 기존 Android UI 테스트를 사용한다. `agent-device` 전용 `.ad`·YAML·ref를 다른 도구가 해석한다고 가정하거나 사용을 강제하지 않는다.
 

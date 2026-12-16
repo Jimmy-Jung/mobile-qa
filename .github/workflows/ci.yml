@@ -44,15 +44,16 @@ jobs:
           import json
           from pathlib import Path
           import tomllib
+          from mobile_qa.release import RELEASE_VERSION
           import yaml
           root = Path('.')
           paths = ['plugin.json', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']
           manifests = [json.loads((root / path).read_text()) for path in paths]
           assert manifests[0]['name'] == manifests[1]['name'] == 'mobile-qa'
-          assert manifests[0]['version'] == manifests[1]['version'] == '0.3.2'
+          assert manifests[0]['version'] == manifests[1]['version'] == RELEASE_VERSION
           for catalog in manifests[2:]:
               assert catalog['plugins'][0]['name'] == 'mobile-qa'
-              assert catalog['plugins'][0]['version'] == '0.3.2'
+              assert catalog['plugins'][0]['version'] == RELEASE_VERSION
           for path in root.glob('skills/*/SKILL.md'):
               value = path.read_text().split('---', 2)
               data = yaml.safe_load(value[1])
@@ -60,6 +61,20 @@ jobs:
           agent = tomllib.loads((root / 'integrations/codex/mobile-qa-runner.toml').read_text())
           assert all(agent.get(key) for key in ['name', 'description', 'developer_instructions'])
           print('Manifest and skill structure valid; runtime host loading is a separate check.')
+          PY
+      - name: Validate listing image and Codex entry points
+        run: |
+          python -B - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          icon = Path(".claude-plugin/icon.png")
+          with Image.open(icon) as image:
+              assert image.format == "PNG" and 512 <= image.width == image.height <= 2048
+              assert icon.stat().st_size < 2_000_000
+              image.verify()
+          config = json.loads(Path("plugin.json").read_text())["extensions"]["com.openai"]
+          assert config["requires_local_executor"] and Path(config["onboardingSkill"]).is_file()
           PY
       - name: Claude validator when available
         run: |
@@ -75,3 +90,37 @@ jobs:
         run: |
           brew list gitleaks >/dev/null 2>&1 || brew install gitleaks
           gitleaks dir . --redact --no-banner
+
+  native-tests:
+    runs-on: macos-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      MOBILE_QA_NATIVE_TESTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare isolated local helper and storage
+        run: |
+          root="$(cd "$RUNNER_TEMP" && pwd -P)/mobile-qa-native"
+          mkdir -p "$root/tmp"
+          export TMPDIR="$root/tmp/" MOBILE_QA_CONFIG="$root/private/config.json"
+          echo "TMPDIR=$TMPDIR" >> "$GITHUB_ENV"
+          echo "MOBILE_QA_CONFIG=$MOBILE_QA_CONFIG" >> "$GITHUB_ENV"
+          python -B scripts/setup.py --storage-dir "$root"
+          python -B skills/test-accounts/scripts/build_helper.py
+      - name: Run Swift and JVM contracts with synthetic inputs
+        run: |
+          python -B - <<'PY'
+          import unittest
+          for path in ("tests", "skills/test-accounts/tests"):
+              suite = unittest.TestLoader().discover(path)
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped or not result.testsRun:
+                  raise SystemExit(1)
+          PY

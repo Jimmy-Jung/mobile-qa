@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-RELEASE_VERSION = "0.3.2"
+RELEASE_VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {"plugin.json", "README.md", "README.en.md", "README.ko.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
               "SECURITY.md", "requirements.txt", ".gitignore"}
@@ -18,7 +18,7 @@ DOCUMENTATION_IMAGES = {"examples/design-review/" + name for name in (
     "reference.png", "candidate-before.png", "candidate-final.png",
     *[stage + "/" + artifact for stage in ("before", "final") for artifact in (
         "overlay-25.png", "overlay-50.png", "overlay-75.png", "diff.png", "mismatch-mask.png")],
-)} | {"docs/figures/mqa-chart-01-ai-slop.png"}
+)} | {"docs/figures/mqa-chart-01-ai-slop.png", ".claude-plugin/icon.png"}
 
 
 def _object(pairs):

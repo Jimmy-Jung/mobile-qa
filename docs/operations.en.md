@@ -1,8 +1,14 @@
 # Mobile QA operations reference
 
-Author: JunyoungJung · 2026-10-29 · Version: 0.3.2
+Author: JunyoungJung · 2026-12-16 · Version: 0.5.0
 
 This document holds the detailed procedures that agents and operators follow. For what the plugin is and why it exists, see the [README](../README.en.md). Paths and commands apply to the supported macOS host.
+
+## 0.5.0 operating notes
+
+The historical command table below describes 0.21.30. With 0.22.4, use plain `open`. Native .ad replay and test require `@agent-device/replay` on the daemon host. For Maestro YAML use `@agent-device/maestro` on the client and daemon host. Check `plugins list --json` when needed. Keep the optional iOS login source pinned separately to 0.21.30 via `MOBILE_QA_AGENT_DEVICE_PACKAGE`. See [CLI and screen recording](../skills/mobile-device-qa/references/agent-device.md).
+
+`doctor.py --emulator` checks ADB and image comparison without starting a device. Inspect `compatibility` and `warnings` even when tools are present. CLI metadata does not verify wrapper behavior or plugin loading. Selecting an AgentBuilds directory uses it directly. Older nested directories are preserved. Use [plan, matrix and check](../skills/mobile-device-qa/references/evidence.md) to review prior failures and verify local evidence.
 
 ## Tool selection
 
@@ -174,7 +180,7 @@ claude plugin marketplace add Jimmy-Jung/mobile-qa
 claude plugin install mobile-qa@mobile-qa-marketplace --scope user
 ```
 
-For a local checkout or extracted ZIP, replace the marketplace source with the actual plugin root path. The [v0.3.2 release](https://github.com/Jimmy-Jung/mobile-qa/releases/tag/v0.3.2) provides a ZIP and SHA-256 checksum. The portable root manifest and Claude compatibility manifest share the same identity; GitHub distribution is separate from inclusion in a host's official directory. [7], [8], [9]
+For a local checkout or extracted ZIP, replace the marketplace source with the actual plugin root path. The [published releases](https://github.com/Jimmy-Jung/mobile-qa/releases) provides a ZIP and SHA-256 checksum. The portable root manifest and Claude compatibility manifest share the same identity; GitHub distribution is separate from inclusion in a host's official directory. [7], [8], [9]
 
 ### First setup and readiness
 

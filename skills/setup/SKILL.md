@@ -4,7 +4,7 @@ description: Mobile QA 플러그인 설치 후 최초 사용 시 내장 또는 �
 metadata:
   author: JunyoungJung
   created: "2026-10-22"
-  updated: "2026-10-27"
+  updated: "2026-12-16"
 ---
 
 # Mobile QA 설정
@@ -19,4 +19,4 @@ metadata:
 
 기존 `~/.config/agent-test-accounts/` 계정과 Library의 프로젝트별 QA 전용 저장소는 유지한다. 새 설정은 raw 로그·캡처·영상·빌드·캐시의 저장 위치만 정하며 계정·지식을 공개 패키지에 복사하지 않는다. 설정 파일이 있어도 매 실행의 볼륨 검증을 생략하지 않는다.
 
-Android Emulator의 준비는 [도구 선택 기준](../mobile-device-qa/references/tool-selection.md)에 따라 Android CLI·ADB·기존 프로젝트 테스트를 확인한다. iOS Simulator 전용 doctor나 실기기용 `agent-device`를 필수로 요구하지 않는다. Maestro·Patrol은 필요한 역할이 있을 때만 준비한다.
+Android Emulator는 `python3 -B scripts/doctor.py --emulator`로 ADB·이미지 비교와 선택적 Android CLI·에뮬레이터 실행기를 확인한다. `report_check_available`은 보고서 검사 의존성 설치 여부, 기본 모드의 `ios_screen_record_command`는 devicectl 도움말을 통해 확인한 명령 지원 여부다. 세 모드의 `warnings`는 검증 환경과의 차이이며 `ready`와 별도로 검토한다. `command_contract`는 실행 파일과 연결된 패키지 메타데이터로 선택한 명령 형식이다. 실제 wrapper·플러그인 로드 여부는 필요할 때 해당 CLI에서 확인한다. Android Emulator의 준비는 [도구 선택 기준](../mobile-device-qa/references/tool-selection.md)에 따라 Android CLI·ADB·기존 프로젝트 테스트를 확인한다. iOS Simulator 전용 doctor나 실기기용 `agent-device`를 필수로 요구하지 않는다. Maestro·Patrol은 필요한 역할이 있을 때만 준비한다.

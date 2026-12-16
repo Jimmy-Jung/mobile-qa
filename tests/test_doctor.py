@@ -6,6 +6,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -17,9 +18,57 @@ SIMCTL = '/synthetic/simctl'
 
 
 class DoctorTests(unittest.TestCase):
+    def test_cli_contract_uses_package_metadata_without_running_wrappers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = root / "agent-device"
+            entry.write_text("not executable")
+            self.assertIsNone(doctor.cli_version(entry))
+            for version, expected in [("0.21.30", "--foreground"), ("0.22.4", "default"), ("1.0.0", "check_help")]:
+                (root / "package.json").write_text(json.dumps({
+                    "name": "agent-device", "version": version, "bin": {"agent-device": "./agent-device"}}))
+                self.assertEqual(doctor.cli_version(entry), version)
+                self.assertEqual(doctor.command_contract(version)["open_snapshot"], expected)
+                other = root / "wrapper"
+                other.touch()
+                self.assertIsNone(doctor.cli_version(other))
+        self.assertEqual(doctor.command_contract("0.22.4")["maestro_yaml"], "@agent-device/maestro")
+        self.assertEqual(doctor.command_contract("0.22.4")["native_replay"], "@agent-device/replay")
+
+    def test_recording_probe_requires_supported_help_and_never_selects_device(self):
+        for help_text, expected in [("screen-record --device --destination --duration", True),
+                                    ("screen-record --device", False)]:
+            with patch.object(doctor.sys, "platform", "darwin"), \
+                 patch.object(doctor.shutil, "which", return_value=None), \
+                 patch.object(doctor, "package_identity", side_effect=ValueError()), \
+                 patch.object(doctor, "java_home", side_effect=ValueError()), \
+                 patch.object(doctor, "android_sdk", side_effect=ValueError()), \
+                 patch.object(doctor.subprocess, "run", return_value=subprocess.CompletedProcess(
+                     [], 0, help_text, "")) as run:
+                self.assertEqual(doctor.detect_tools()["screen_record_command"], expected)
+                self.assertEqual(run.call_args.args[0], [XCRUN, "devicectl", "device", "capture", "screen-record", "--help"])
+
+    def test_emulator_checks_adb_without_device_or_login(self):
+        for adb in (None, "/synthetic/adb"):
+            stream = StringIO()
+            tools = dict(adb=adb, Pillow="old", numpy="2.1.3", android=None)
+            with patch.object(doctor, "verify_release", return_value={"version": "test"}), \
+                 patch.object(doctor, "detect_tools", return_value=tools) as detect, \
+                 patch.object(doctor, "load_settings", return_value={}), \
+                 patch.object(doctor, "verify_storage", return_value={"storage_dir": "/selected"}), \
+                 patch.object(doctor, "helper_readiness") as helper, redirect_stdout(stream):
+                self.assertEqual(doctor.main(["--emulator"]), 0 if adb else 1)
+            detect.assert_called_once_with(emulator=True)
+            helper.assert_not_called()
+            result = json.loads(stream.getvalue())
+            self.assertEqual(result["features"]["adb_available"], bool(adb))
+            self.assertEqual(result["compatibility"]["Pillow"], "different")
+            self.assertIn("Pillow", result["warnings"])
+            self.assertNotIn("command_contract", result)
+
     def test_simulator_mode_is_ready_without_agent_device_signing_or_account_helper(self):
         stream = StringIO()
-        with patch.object(doctor, 'verify_release', return_value={'version': '0.3.2'}), \
+        with patch.object(doctor, 'verify_release', return_value={'version': '0.5.0'}), \
              patch.object(doctor.sys, 'platform', 'darwin'), \
              patch.object(doctor.importlib.metadata, 'version', return_value='synthetic'), \
              patch.object(doctor.shutil, 'which', return_value=None), \
@@ -106,7 +155,7 @@ class DoctorTests(unittest.TestCase):
         ]:
             stream = StringIO()
             with self.subTest(tools=tools), \
-                 patch.object(doctor, 'verify_release', return_value={'version': '0.3.2'}), \
+                 patch.object(doctor, 'verify_release', return_value={'version': '0.5.0'}), \
                  patch.object(doctor, 'detect_tools', return_value=tools), \
                  patch.object(doctor, 'load_settings', return_value={}), \
                  patch.object(doctor, 'verify_storage', return_value={'storage_dir': '/synthetic/storage'}), \
@@ -117,7 +166,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_simulator_mode_keeps_storage_failures_and_does_not_prepare_it(self):
         stream = StringIO()
-        with patch.object(doctor, 'verify_release', return_value={'version': '0.3.2'}), \
+        with patch.object(doctor, 'verify_release', return_value={'version': '0.5.0'}), \
              patch.object(doctor, 'detect_tools', return_value={'macos': True, 'simctl': '/synthetic/simctl', 'Pillow': 'synthetic', 'numpy': 'synthetic'}), \
              patch.object(doctor, 'load_settings', side_effect=ValueError('run setup first')), \
              patch.object(doctor, 'helper_readiness') as helper, redirect_stdout(stream):
@@ -130,7 +179,7 @@ class DoctorTests(unittest.TestCase):
         for agent_device, expected in [(None, 1), ('/synthetic/agent-device', 0)]:
             stream = StringIO()
             with self.subTest(agent_device=agent_device), \
-                 patch.object(doctor, 'verify_release', return_value={'version': '0.3.2'}), \
+                 patch.object(doctor, 'verify_release', return_value={'version': '0.5.0'}), \
                  patch.object(doctor, 'detect_tools', return_value={'macos': True, 'agent-device': agent_device, 'Pillow': 'synthetic', 'numpy': 'synthetic'}) as tools, \
                  patch.object(doctor, 'load_settings', return_value={}), \
                  patch.object(doctor, 'verify_storage', return_value={'storage_dir': '/synthetic/storage'}), \
@@ -156,6 +205,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_invalid_explicit_runner_source_is_reported_without_cli_execution(self):
         with patch.object(doctor, 'package_identity', side_effect=ValueError('source differs')), \
+             patch.object(doctor.shutil, 'which', return_value=None), \
              patch.object(doctor, 'java_home', side_effect=ValueError('no JDK')), \
              patch.object(doctor, 'android_sdk', side_effect=ValueError('no SDK')):
             tools = doctor.detect_tools()

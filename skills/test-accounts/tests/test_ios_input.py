@@ -293,7 +293,7 @@ assert(SecureAccountRequest.decode(request(["extra": "untrusted"])) == nil)
         typed = dict(PLAN, username_selector={"type": "textField"}, password_selector={"type": "secureTextField"})
         self._check_swift(r'''
 private final class XCUIElement: NSObject {
-  enum ElementType { case any, textField, textView, secureTextField, button, other }
+  enum ElementType { case any, textField, textView, secureTextField, button, other, image }
   var elementType: ElementType
   @objc var identifier: String
   @objc var label: String
@@ -305,6 +305,7 @@ private final class XCUIElement: NSObject {
 }
 private final class XCUIElementQuery {
   let allElementsBoundByIndex: [XCUIElement]
+  var buttons: XCUIElementQuery { XCUIElementQuery(allElementsBoundByIndex.filter { $0.elementType == .button }) }
   init(_ elements: [XCUIElement]) { allElementsBoundByIndex = elements }
   func matching(_ predicate: NSPredicate) -> XCUIElementQuery {
     XCUIElementQuery(allElementsBoundByIndex.filter { predicate.evaluate(with: $0) })
@@ -313,6 +314,7 @@ private final class XCUIElementQuery {
 private final class XCUIApplication {
   enum State { case runningForeground, notRunning }
   var state = State.runningForeground
+  var tabBars: XCUIElementQuery { XCUIElementQuery([]) }
   static var visible: [XCUIElement] = []
   var elements: [XCUIElement] { get { Self.visible } set { Self.visible = newValue } }
   init(bundleIdentifier: String = "") {}
@@ -372,7 +374,7 @@ private final class RunnerTests {
   }
 }
 RunnerTests().runChecks()
-''')
+''', preflight=True)
 
     @unittest.skipUnless(NATIVE, "Opt in to isolated Swift tests with MOBILE_QA_NATIVE_TESTS=1")
     def test_authenticated_envelope_rejects_tamper_and_cleanup_remains_uncertain(self):
@@ -411,7 +413,7 @@ assert(operation.unconfirmedCleanup == .unconfirmed && !operation.canContinue &&
         clear = "  private func secureAccountClear(" + runner.split("  private func secureAccountClear(", 1)[1].split("  private func secureAccountReplace(", 1)[0]
         self._check_swift(r'''
 private final class XCUIElement {
-  enum ElementType { case textField, textView, secureTextField, button, other }
+  enum ElementType { case textField, textView, secureTextField, button, other, image }
   let name: String
   var elementType: ElementType
   var isEnabled = true; var isHittable = true
@@ -465,7 +467,12 @@ RunnerTests().runChecks()
         session = "    private static func iosSession(" + native.split("    private static func iosSession(", 1)[1].split("    private static func finishIOS(", 1)[0]
         self._check_swift(r'''
 struct SecureLoginFailure: Error { let code: String }
-struct LoginPlan { let device = "synthetic-phone"; let appID = "org.example.fixture"; let timeout = 1000 }
+enum SimulatorConnection {
+  struct AppIdentity: Equatable {}
+  static func appProcessID(device: String, appID: String) throws -> Int { fatalError("unexpected simulator") }
+  static func appIdentity(device: String, appID: String) throws -> AppIdentity { fatalError("unexpected simulator") }
+}
+struct LoginPlan { let observesEnvironment = true; let device = "synthetic-phone"; let appID = "org.example.fixture"; let timeout = 1000 }
 private enum SecureIO {
   static var tick: TimeInterval = 0
   static var now: TimeInterval { tick += 10; return tick }
@@ -474,7 +481,7 @@ private enum DriverPins { static let workRoot = "/synthetic-unused" }
 private final class LoginChild {
   var isRunning = true
   init() {}
-  init(path: String, arguments: [String], temporaryDirectory: String, discardOutput: Bool = false) throws {}
+  init(path: String, arguments: [String], temporaryDirectory: String, discardOutput: Bool = false, simulator: Bool = false) throws {}
   func stop() {}
   func collect(deadline: TimeInterval) throws -> Data { Data() }
 }
@@ -484,7 +491,7 @@ private enum SecureLogin {
   static var actions: [String] = []
   static var stopAfterPreflight = false
   static var child = LoginChild()
-  private static func iosRequest(_ plan: LoginPlan, deviceID: Int, nonce: String, listenerToken: String, action: String,
+  private static func iosRequest(_ plan: LoginPlan, deviceID: Int?, nonce: String, listenerToken: String, action: String,
                                 secret: Data?, deadline: TimeInterval) throws -> [String: Any] {
     assert(listenerToken == "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")
     actions.append(action)
@@ -618,7 +625,7 @@ try! altered.write(to: URL(fileURLWithPath: path)); rejects()
         preflight = "    let plan = request.plan" + preflight + '    return .error("INPUT_UNAVAILABLE")\n'
         self._check_swift(r'''
 private final class XCUIElement: NSObject {
-  enum ElementType { case textField, textView, secureTextField, button, other }
+  enum ElementType { case textField, textView, secureTextField, button, other, image }
   var elementType: ElementType
   var identifier: String; var label: String; var placeholderValue: String?
   var isEnabled = true; var isHittable = true; var isSelected = true; var exists = true
@@ -713,14 +720,34 @@ missingPlan.removeValue(forKey: "environment_selector")
 assert(preflightRequest(missingPlan) == nil)
 unobservedPlan["environment_selector"] = "Staging"
 assert(preflightRequest(unobservedPlan) == nil)
-''')
+''', preflight=True)
 
-    def _check_swift(self, checks):
+    def _check_swift(self, checks, *, preflight=False):
         directory = ios.helper_directory().parent / "SwiftChecks"
         ios.verify_output(directory)
         directory.mkdir(parents=True, exist_ok=True)
         source = (ios.SKILL_DIR / "ios/RunnerTests+AccountLogin.swift").read_text()
-        source = source.split("extension RunnerTests {", 1)[0].replace("import XCTest\n", "")
+        # Protocol checks do not depend on the UI session. Include it only for UI fixtures.
+        boundary = "extension RunnerTests {" if preflight else "private final class SecureAccountNavigationSession {"
+        source, found, _ = source.partition(boundary)
+        self.assertTrue(found, boundary)
+        source = source.replace("import XCTest\n", "")
+        if preflight:
+            source += r"""
+private extension XCUIElement {
+  func tap() { fatalError("preflight must not navigate without a navigation plan") }
+  func press(forDuration: Double) { fatalError("unexpected long press") }
+}
+private struct XCTNSPredicateExpectation {
+  init(predicate: NSPredicate, object: Any?) { fatalError("unexpected navigation wait") }
+}
+private enum XCTWaiter {
+  enum Result { case completed, timedOut }
+  static func wait(for: [XCTNSPredicateExpectation], timeout: Double) -> Result {
+    fatalError("unexpected navigation wait")
+  }
+}
+"""
         source = source.replace("__MOBILE_QA_RELEASE_DIGEST__", DIGEST) + checks
         with tempfile.TemporaryDirectory(dir=directory) as folder:
             temporary = Path(folder)

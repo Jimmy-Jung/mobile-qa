@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "mobile-qa",
-      "version": "0.3.2",
+      "version": "0.5.0",
       "source": "./",
       "description": "Local iOS, Android and Flutter QA, Simulator/Emulator support, pixel review, and reusable local test accounts."
     }

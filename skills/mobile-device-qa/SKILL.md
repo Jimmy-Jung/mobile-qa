@@ -4,7 +4,7 @@ description: iOS·Android·Flutter 앱의 실기기·Simulator·Emulator QA와 �
 metadata:
   author: JunyoungJung
   created: "2026-09-09"
-  updated: "2026-10-29"
+  updated: "2026-12-16"
 ---
 
 # 모바일 앱 검증
@@ -109,6 +109,8 @@ QA 시작과 인계 전에 [프로젝트 정책·재사용 자산·지식 관리
 
 `scripts/project_store.py`로 `~/Library/Application Support/mobile-device-qa/projects/<프로젝트 키>/`를 찾고 그 안의 `project-qa.md`를 진입점으로 사용한다. 스킬·checkout 안에 지식 폴더를 만들지 않는다. 쓰기가 허용된 작업에서 저장이 실패하면 현재 실행의 저장 근거에 후보와 사유를 보존한다. 읽기 전용이면 파일을 만들지 않고 후보·미저장 사유만 반환하며 독립 항목은 계속한다. 승인된 정책과 관찰·가설을 구분하고, 메인만 근거를 검토해 전용 저장소의 기록을 갱신한다. 종료 전 정책·재사용 자산·발견 지식의 갱신 결과 또는 미저장 사유와 다음 재검증 조건을 확인한다.
 
+회귀 QA에서는 [회귀 계획과 검증](references/evidence.md)에 따라 `scripts/qa_evidence.py plan`으로 기존 실패와 검증 흐름 후보를 조회한다. 이전 기록은 현재 결과로 승계하지 않는다.
+
 ## 대상과 실행 상태 고정
 
 1. 요청과 프로젝트에서 **대상 종류, 앱 ID, 설치 빌드, 기기 또는 Simulator ID, 기대 동작, 실행 도구, 재사용할 세션과 소유자**를 먼저 확보한다. 빌드·설치를 별도로 수행했다면 준비 담당자에게서 산출물 절대 경로·해시·앱 ID·버전과 해당하는 타깃·configuration·SDK variant·설치 결과를 인계받는다. 빌드 산출물과 설치에 사용한 파일이 일치하는지, 기기에서 확인 가능한 설치 앱 정보가 맞는지 대조한다. 앱 교체 때 다시 확인하고 식별 불확실 구간을 특정 빌드의 최종 통과 근거로 사용하지 않는다. 다중 대상은 각 대상에 대해 확보한다. 이미 확인한 값은 다시 질문하거나 매 단계 조회하지 않으며 대상이 불명확할 때만 기기 목록을 조회한다. 명시된 여러 대상을 임의로 하나로 축소하지 않는다.
@@ -120,11 +122,11 @@ QA 시작과 인계 전에 [프로젝트 정책·재사용 자산·지식 관리
 `agent-device` CLI를 선택했을 때만 아래 예시를 사용한다. Simulator의 대체 경로에는 이 명령을 요구하지 않는다. 변수는 실제로 확인한 앱 ID·실기기 ID·작업별 세션 이름이다. **대상 플랫폼의 명령 하나만** 실행한다. 기존 세션과 화면이 유효하면 바로 이어서 조작한다.
 
 ```bash
-agent-device open "$APP_ID" --platform ios --udid "$DEVICE_UDID" --session "$QA_SESSION" --foreground
-agent-device open "$APP_ID" --platform android --serial "$DEVICE_SERIAL" --session "$QA_SESSION" --foreground
+agent-device open "$APP_ID" --platform ios --udid "$DEVICE_UDID" --session "$QA_SESSION"
+agent-device open "$APP_ID" --platform android --serial "$DEVICE_SERIAL" --session "$QA_SESSION"
 ```
 
-`open`이 반환한 초기 화면 정보부터 사용한다. 환경이 준비된 일반 검증을 시작하면서 `doctor`, `--version`, 전체 도움말을 일괄 호출하지 않는다. 연결 실패나 명령 계약이 불명확한 때에만 관련 진단을 실행한다.
+0.22.4는 위 명령만으로 초기 snapshot을 반환한다. 0.21.30에서는 초기 화면을 함께 받으려면 위 명령 끝에 `--foreground`를 붙인다. 0.22에서 삭제된 옵션이므로 기존 .ad의 open 줄도 실행 전에 검토한다. 반환에 화면이 없으면 같은 대상·세션으로 snapshot만 요청한다. 버전별 재생 플러그인과 종료 동작은 [CLI 호환성](references/agent-device.md)을 따른다. 환경이 준비된 일반 검증을 시작하면서 `doctor`, `--version`, 전체 도움말을 일괄 호출하지 않는다. 연결 실패나 명령 계약이 불명확한 때에만 관련 진단을 실행한다.
 
 ### 기기 점유와 제어권 인계
 
@@ -197,6 +199,7 @@ agent-device batch --session "$QA_SESSION" --steps-file "$STEPS_FILE" --json
 | 애니메이션의 모양·전환·겹침 | 해당 구간만 짧게 녹화하고 실제 영상과 리포트용 GIF를 확인 |
 | 프레임 지연·초기화 성능 | [성능 계측 가이드](references/performance.md)의 플랫폼별 절차로 지표·trace를 수집하고 동일 조건의 기준값과 비교 |
 
+- iOS에서는 [화면 녹화 절차](references/agent-device.md#ios-화면-녹화)에 따라 지원되는 경우 `devicectl device capture screen-record`를 먼저 검토한다. 설치된 도구와 대상에서 사용할 수 없으면 기존 경로로 진행한다.
 - iOS 실기기의 agent-device 녹화는 문서상 스크린샷 기반의 best-effort 방식이다. 녹화 파일의 FPS·누락 프레임을 앱의 렌더링 성능으로 해석하지 않는다.
 - 녹화는 필요한 구간 직전에 시작하고 끝나면 종료한다. 전체 검증을 상시 녹화하거나, 녹화가 느리다는 이유로 앱이 느리다고 판단하지 않는다.
 - **보호된 미디어를 검증할 때:** 영상 영역이 검게 보이면 영상 재생 실패로 단정하지 않는다. 보호 정책 변경은 프로젝트에 문서화되고 사용자에게 허용된 테스트 설정만 사용한다. 접근성 상태 확인은 영상·음성 재생 확인을 대신하지 못한다.
@@ -216,11 +219,13 @@ agent-device batch --session "$QA_SESSION" --steps-file "$STEPS_FILE" --json
 
 `scripts/compare_screenshots.py`는 원본을 보존하면서 25%·50%·75% 겹침, 차이 이미지와 픽셀 수치를 생성한다. 메인은 원본과 차이를 직접 검토하고 실제 UI 코드·에셋에서 원인을 수정한다. 기준 이미지는 유지하고 마지막 변경 빌드를 다시 촬영한다. 비교 실행 성공·유사도·정적 소스 확인만으로 디자인 일치나 실기기 기능 통과를 선언하지 않는다. 코드 수정이 승인되지 않은 검수는 차이·수정안을 보고하고 수정 후 결과를 만들지 않는다.
 
+보고서 전달 전 [자동 검사](references/evidence.md)를 실행한다. 다중 대상은 판정 표를 생성하고, 빌드·해시 근거가 없으면 혼입 검사 미실시를 명시한다.
+
 ## 저장 위치와 작업 경계
 
 - 실행 로그·원본 캡처·녹화·runner 캐시는 플러그인 설치 폴더나 원격 동기화 폴더에 넣지 않는다. 대상 프로젝트에 적용되는 로컬 산출물 저장 정책을 먼저 따른다. 리포트와 선별한 첨부본은 같은 QA 산출물 디렉터리에 `report.md`와 `assets/`로 묶거나 프로젝트의 기존 보고 구조를 사용한다. 프로젝트 정책이 허용하는 공유 위치에 복사할 때도 리포트와 첨부본을 함께 옮기고 원본은 로컬에 둔다.
 - 선택한 저장 폴더의 경계·심볼릭 링크 없는 경로·볼륨 UUID·실제 마운트·쓰기 가능 여부를 매 작업 전에 검증하고 대상 프로젝트의 물리적 경로로 계산한 고정 작업 디렉터리를 사용한다. 볼륨이 없거나 바뀌면 재연결·재선택 전까지 중단하며 선택 폴더 밖의 다른 경로로 자동 대체하지 않는다. 디렉터리 존재만으로 마운트를 판단하지 않는다. 설정은 `~/Library/Application Support/mobile-qa/config.json`에만 보관하며 프로젝트·호스트에 추가 저장 정책이 있으면 함께 지킨다. 내장·외장은 플러그인의 선택 제한이 아니다.
-- 기존 준비 환경을 우선 사용한다. CLI daemon 상태는 `AGENT_DEVICE_STATE_DIR`, Apple runner 빌드 경로는 `AGENT_DEVICE_IOS_RUNNER_DERIVED_PATH`로 제어할 수 있다. 같은 세션과 자식 프로세스에 경로를 일관되게 적용하고, `TMPDIR`만으로 모든 출력이 이동한다고 가정하지 않는다.
+- 기존 준비 환경을 우선 사용한다. CLI 상태는 기존 사용자 전용 경로에서 유지한다. 공유 쓰기가 가능한 상위 폴더 아래로 `AGENT_DEVICE_STATE_DIR`을 변경하지 않는다. Apple runner 빌드 경로는 `AGENT_DEVICE_IOS_RUNNER_DERIVED_PATH`로 제어할 수 있다. 같은 세션과 자식 프로세스에 경로를 일관되게 적용하고, `TMPDIR`만으로 모든 출력이 이동한다고 가정하지 않는다.
 - 지정한 runner 캐시·서명·컨테이너 오류일 때만 [agent-device 복구 절차](references/agent-device.md)를 읽는다. 자동 삭제 방어와 기존 산출물의 출처·서명 검증을 유지한다.
 - 최초 runner 빌드가 필요한 상태라면 준비 작업으로 분리한다. 기존 캐시를 자동 이동·삭제하거나 `clean`으로 기존 저장소 연결을 제거하지 않는다. 이미 실행 중인 daemon은 새 환경변수만 전달해 이동됐다고 간주하지 않는다.
 - 시나리오에는 앱별 기대 동작을 남기되 실제 계정·토큰·개인 입력·세션 정보·기기 식별자는 넣지 않는다. raw 녹화·화면 트리는 로컬 근거로 관리하고, 공유 보고에는 필요한 내용만 남긴다.

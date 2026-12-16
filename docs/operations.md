@@ -1,8 +1,14 @@
 # Mobile QA 운영 레퍼런스
 
-Author: JunyoungJung · 2026-10-29 · Version: 0.3.2
+Author: JunyoungJung · 2026-12-16 · Version: 0.5.0
 
 이 문서는 에이전트와 운영자가 참조하는 상세 절차입니다. 플러그인이 무엇이고 왜 쓰는지는 [README](../README.md)에 있습니다. 경로와 명령은 지원 운영체제인 macOS 기준입니다.
+
+## 0.5.0에서 달라진 준비 절차
+
+아래 기존 명령 표는 0.21.30 기준입니다. 0.22.4에서는 `open`으로 시작하고 .ad 재생과 test는 daemon 쪽 `@agent-device/replay`, Maestro YAML은 양쪽의 `@agent-device/maestro`를 확인합니다. 선택형 iOS 로그인 runner 소스는 별도의 검증된 0.21.30을 유지합니다. [버전별 명령과 화면 녹화](../skills/mobile-device-qa/references/agent-device.md)를 참고하세요.
+
+`python3 -B scripts/doctor.py --emulator`는 기기 연결 없이 ADB와 픽셀 비교 준비를 확인합니다. 모든 모드에서 `compatibility`와 `warnings`로 기준과 다른 버전을 확인하세요. CLI 버전은 실제 실행 파일과 연결된 package.json에서 읽으며 wrapper 동작이나 플러그인 로드를 보장하지 않습니다. AgentBuilds 폴더를 직접 선택하면 해당 폴더를 그대로 사용합니다. 기존 중첩 캐시는 옮기지 않습니다. [회귀 계획과 보고서 검사](../skills/mobile-device-qa/references/evidence.md)로 재검증 범위와 첨부 근거를 확인합니다.
 
 ## 도구 선택
 
@@ -172,7 +178,7 @@ claude plugin install mobile-qa@mobile-qa-marketplace --scope user
 
 Python 환경에 [requirements.txt](../requirements.txt)의 패키지를 준비하고 `agent-device` 경로의 실기기 QA에는 해당 CLI를 별도로 설치합니다. iOS Simulator 경로에는 `agent-device`를 필수로 요구하지 않습니다. 환경·패키지 캐시·빌드 캐시는 사용하는 프로젝트의 저장 정책을 따릅니다. 이 플러그인은 MCP 서버·상시 서비스·외부 모델 서비스·telemetry·SDK·컴파일 바이너리를 추가하지 않습니다.
 
-로컬 checkout이나 ZIP으로 설치할 때는 marketplace source를 실제 플러그인 루트 경로로 바꿉니다. [v0.3.2 릴리스](https://github.com/Jimmy-Jung/mobile-qa/releases/tag/v0.3.2)에서 ZIP과 SHA-256 파일을 받을 수 있습니다. GitHub 배포와 호스트 공식 디렉터리 등재는 별개이며, 형식 근거는 참고문헌 [7]–[10]에 있습니다.
+로컬 checkout이나 ZIP으로 설치할 때는 marketplace source를 실제 플러그인 루트 경로로 바꿉니다. [공개 릴리스](https://github.com/Jimmy-Jung/mobile-qa/releases)에서 ZIP과 SHA-256 파일을 받을 수 있습니다. GitHub 배포와 호스트 공식 디렉터리 등재는 별개이며, 형식 근거는 참고문헌 [7]–[10]에 있습니다.
 
 ## 최초 저장소 선택
 
